@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "controller-mcp",
+  "version": "${version}",
+  "name": "Controller MCP",
+  "description": "Exposes an MCP (Model Context Protocol) server on a local port so agents can inspect and control the Minecraft client for automated testing.",
+  "authors": [
+    "matl114"
+  ],
+  "license": "MIT",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "me.matl114.controllermcp.ControllerMcpClient"
+    ]
+  },
+  "mixins": [
+    "controller-mcp.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.18.4",
+    "minecraft": "${minecraft_version}",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "viafabricplus": "*",
+    "ias": "*",
+    "jsmacrosce": "*",
+    "jsmacros": "*",
+    "baritone-meteor": "*",
+    "slimefunhelper": "*",
+    "jsrunner": "*"
+  }
+}

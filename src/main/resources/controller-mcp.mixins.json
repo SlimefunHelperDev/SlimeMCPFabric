@@ -1,0 +1,22 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "me.matl114.controllermcp.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "ChatHudAccessor",
+    "ChatHudMixin",
+    "HandledScreenAccessor",
+    "KeyBindingAccessor",
+    "MinecraftClientInvoker",
+    "MinecraftClientMixin",
+    "ClientPlayerInteractionManagerAccessor",
+    "ClientConnectionMixin",
+    "ClientPlayerInteractionManagerMixin",
+    "DecoderHandlerMixin",
+    "EncoderHandlerMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

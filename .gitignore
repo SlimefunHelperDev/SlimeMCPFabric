@@ -1,0 +1,9 @@
+.gradle/
+build/
+run/
+.idea/
+*.iml
+out/
+
+# third-party compile-time jars (see libs/README.md)
+libs/*.jar
