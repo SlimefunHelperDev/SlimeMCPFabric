@@ -66,13 +66,19 @@ public final class WorldTool implements McpTool {
                 + "debris) unless 'blocks' is given. Scans only read chunks the client has loaded (no forced "
                 + "loading; unloaded chunks are counted and reported), run across ticks, and return 'total' with "
                 + "paged results: pass 'cursor' from the previous response to read the next page. Server-side "
-                + "anti-xray or unsent chunks cannot be seen.";
+                + "anti-xray or unsent chunks cannot be seen. mode=chunk: the client's copy of chunk 'chunkX','chunkZ' "
+                + "('ySections': section Y values = blockY>>4, default all): sections encoded exactly as in the "
+                + "level_chunk_with_light packet (per section: short non-empty block count, block-state paletted "
+                + "container, biome paletted container) in the reported 'protocol' version, concatenated, zlib-"
+                + "compressed like packet compression and base64 in 'data'; 'sections' gives each section's offset/"
+                + "length in the uncompressed data; 'blockStates' and 'biomes' map the ids that occur to names; "
+                + "'blockEntities' lists block entities in those sections (NBT unless includeNbt=false).";
     }
 
     @Override
     public JsonObject inputSchema() {
-        return Schema.object()
-                .enumStr("mode", "Query mode", "block", "scan", "ores")
+        JsonObject schema = Schema.object()
+                .enumStr("mode", "Query mode", "block", "scan", "ores", "chunk")
                 .integer("x", "Block X (block mode) or scan center X")
                 .integer("y", "Block Y (block mode) or scan center Y")
                 .integer("z", "Block Z (block mode) or scan center Z")
@@ -83,14 +89,42 @@ public final class WorldTool implements McpTool {
                 .strArray("blocks", "Scan filter: block ids or #tags")
                 .str("cursor", "Continue a previous scan: the 'nextCursor' value")
                 .integer("pageSize", "Matches per page (default 500, max 5000)")
-                .bool("includeNbt", "Block mode: include block entity NBT (default true)")
+                .bool("includeNbt", "Block and chunk mode: include block entity NBT (default true)")
+                .integer("chunkX", "Chunk mode: chunk X (blockX >> 4)")
+                .integer("chunkZ", "Chunk mode: chunk Z (blockZ >> 4)")
                 .required("mode")
                 .build();
+        JsonObject ys = new JsonObject();
+        ys.addProperty("type", "array");
+        ys.addProperty("description", "Chunk mode: section Y values (blockY >> 4) to include (default: all sections)");
+        JsonObject items = new JsonObject();
+        items.addProperty("type", "integer");
+        ys.add("items", items);
+        schema.getAsJsonObject("properties").add("ySections", ys);
+        return schema;
     }
 
     @Override
     public ToolResult call(Args args) {
-        String mode = args.mode("mode", null, "block", "scan", "ores");
+        String mode = args.mode("mode", null, "block", "scan", "ores", "chunk");
+        if (mode.equals("chunk")) {
+            int cx = args.requireInt("chunkX"), cz = args.requireInt("chunkZ");
+            List<Integer> ys = new ArrayList<>();
+            if (args.has("ySections")) {
+                var arr = args.raw().get("ySections");
+                if (!arr.isJsonArray()) throw new ToolException("'ySections' must be an array of integers");
+                for (var e : arr.getAsJsonArray()) {
+                    try {
+                        ys.add(e.getAsInt());
+                    } catch (RuntimeException ex) {
+                        throw new ToolException("'ySections' must be an array of integers");
+                    }
+                }
+            }
+            boolean nbt = args.bool("includeNbt", true);
+            return ToolResult.json(ClientThread.call(() -> ChunkDump.dump(
+                    Json.requireWorld(MinecraftClient.getInstance()), cx, cz, ys, nbt)));
+        }
         int pageSize = args.integer("pageSize", 500, 1, 5000);
         if (args.has("cursor")) {
             return page(args.requireString("cursor"), pageSize);
