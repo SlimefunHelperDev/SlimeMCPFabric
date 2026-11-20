@@ -10,6 +10,7 @@ import java.util.Map;
 import me.matl114.controllermcp.mcp.ToolException;
 import me.matl114.controllermcp.tools.JsonConvert;
 import me.matl114.hacks.api.BaseModule;
+import net.minecraft.client.MinecraftClient;
 import me.matl114.hacks.api.ModuleGroup;
 import me.matl114.hacks.modules.HackModules;
 import me.matl114.managers.config.FlagRef;
@@ -145,5 +146,28 @@ public final class SlimefunHelperBridge {
         JsonObject o = describe(groupOf(m), m);
         o.addProperty("requested", target);
         return o;
+    }
+
+    /**
+     * client_command provider=slimefunhelper: SlimefunHelper's own client commands. The prefix is read from
+     * MainCommand.MAIN_PREFIX (default "!!", typed as "/!!" in chat); a leading "/<prefix>" or "<prefix>" in args is
+     * removed and the rest goes to MainCommand.dispatchClientCommand, exactly as SlimefunHelper's chat hook does.
+     * Returns the command line as a player would type it.
+     */
+    /** SlimefunHelper's command prefix as typed in chat ("/" + MainCommand.MAIN_PREFIX). */
+    public static String commandPrefix() {
+        return "/" + me.matl114.managers.command.MainCommand.MAIN_PREFIX;
+    }
+
+    public static String dispatchCommand(String args) {
+        if (MinecraftClient.getInstance().player == null) throw new ToolException("SlimefunHelper commands need a player (join a world first)");
+        String prefix = me.matl114.managers.command.MainCommand.MAIN_PREFIX;
+        String body = args.strip();
+        if (body.startsWith("/" + prefix)) body = body.substring(prefix.length() + 1);
+        else if (body.startsWith(prefix)) body = body.substring(prefix.length());
+        body = body.strip();
+        if (body.isEmpty()) throw new ToolException("Empty SlimefunHelper command");
+        me.matl114.managers.command.MainCommand.dispatchClientCommand(body);
+        return "/" + prefix + body;
     }
 }

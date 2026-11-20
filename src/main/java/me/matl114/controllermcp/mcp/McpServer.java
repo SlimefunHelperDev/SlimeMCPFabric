@@ -43,7 +43,7 @@ public final class McpServer {
      * together with the protocol document whenever the tool interface changes. Reported as
      * {@code _meta["slime-mcp/protocol"]} in the initialize and tools/list results.
      */
-    public static final int SLIME_MCP_PROTOCOL = 4;
+    public static final int SLIME_MCP_PROTOCOL = 5;
 
     public static final String PROTOCOL_META_KEY = "slime-mcp/protocol";
 

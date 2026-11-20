@@ -7,9 +7,10 @@ import me.matl114.controllermcp.control.ControlState;
 import me.matl114.controllermcp.mcp.McpServer;
 import me.matl114.controllermcp.tools.AccountTool;
 import me.matl114.controllermcp.tools.ActionTool;
+import me.matl114.controllermcp.tools.ClientCommandTool;
 import me.matl114.controllermcp.tools.ConfigTool;
 import me.matl114.controllermcp.tools.PacketDebugTool;
-import me.matl114.controllermcp.tools.BaritoneTool;
+import me.matl114.controllermcp.tools.PathfindTool;
 import me.matl114.controllermcp.tools.ExecuteJsTool;
 import me.matl114.controllermcp.tools.JsMacrosTool;
 import me.matl114.controllermcp.tools.SlimefunHelperTool;
@@ -109,12 +110,13 @@ public final class ControllerMcpClient implements ClientModInitializer {
         s.register(new ChatHistoryTool());
         s.register(new PacketDebugTool());
         s.register(new ConfigTool());
+        s.register(new PathfindTool());
+        s.register(new ClientCommandTool());
         s.register(new ScreenshotTool());
         s.register(new LocalWorldTool());
         s.register(new AccountTool());
         s.register(new ExecuteJsTool());
         s.register(new JsMacrosTool());
-        s.register(new BaritoneTool());
         s.register(new SlimefunHelperTool());
         try {
             s.start();

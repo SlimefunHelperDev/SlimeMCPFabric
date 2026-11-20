@@ -3,6 +3,7 @@ package me.matl114.controllermcp.integration.baritone;
 import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
 import baritone.api.behavior.IPathingBehavior;
+import baritone.api.event.events.ChatEvent;
 import baritone.api.pathing.goals.Goal;
 import baritone.api.pathing.goals.GoalBlock;
 import baritone.api.pathing.goals.GoalXZ;
@@ -28,6 +29,7 @@ public final class BaritoneBridge {
         MinecraftClient client = MinecraftClient.getInstance();
         JsonObject o = new JsonObject();
         o.addProperty("available", true);
+        o.addProperty("provider", "baritone");
         IBaritone b = baritone();
         IPathingBehavior pathing = b.getPathingBehavior();
         o.addProperty("pathing", pathing.isPathing());
@@ -74,9 +76,29 @@ public final class BaritoneBridge {
         baritone().getMineProcess().mineByName(quantity, blocks);
     }
 
-    public static boolean command(String text) {
-        String t = text.startsWith("#") ? text.substring(1) : text;
-        return baritone().getCommandManager().execute(t);
+    /** Result of client_command provider=baritone. */
+    public record Dispatch(String dispatched, boolean handled, String via, String prefix) {}
+
+    /**
+     * Submits a Baritone command the way SlimefunHelper's BaritoneHooks.handleCommand does: with Baritone's current
+     * 'prefix' setting (users may change '#' to e.g. '/#'), through Baritone's own chat-command entry point
+     * (game event handler onSendChatMessage); handled = the chat event was cancelled. If Baritone did not take it
+     * there (e.g. prefixControl disabled), the command manager executes it directly.
+     */
+    public static Dispatch dispatch(String args) {
+        String prefix = BaritoneAPI.getSettings().prefix.value;
+        String body = args.strip();
+        if (!prefix.isEmpty() && body.startsWith(prefix)) body = body.substring(prefix.length());
+        else if (body.startsWith("/#")) body = body.substring(2);
+        else if (body.startsWith("#")) body = body.substring(1);
+        body = body.strip();
+        if (body.isEmpty()) throw new ToolException("Empty Baritone command");
+        String line = prefix + body;
+        ChatEvent event = new ChatEvent(line);
+        baritone().getGameEventHandler().onSendChatMessage(event);
+        if (event.isCancelled()) return new Dispatch(line, true, "chat-command", prefix);
+        boolean ok = baritone().getCommandManager().execute(body);
+        return new Dispatch(body, ok, "command-manager", prefix);
     }
 
     public static boolean cancel() {

@@ -85,7 +85,8 @@ Agent 侧 MCP 配置示例（Claude Code）：
 | `account` | GUI | 通过 IAS 列出账号、切换会话（支持密码加密的正版账号）、添加离线账号 |
 | `execute_js` | GUI | 通过 JsRunner 执行 JavaScript（需 `enableExecuteJs`），支持持久会话与超时 |
 | `jsmacros` | GUI | 运行 JsMacros 宏文件或内联代码（内联需 `enableJsMacrosInlineCode`），查看/停止运行中的脚本；兼容 JsMacros CE 与原版 |
-| `baritone` | GUI | Baritone 寻路（goto/mine/任意命令/取消/状态） |
+| `pathfind` | 通用 | Baritone 寻路：`status` / `goto` / `mine` / `cancel`（原 `baritone` 工具） |
+| `client_command` | 通用 | 运行 Baritone（按其 `prefix` 设置，经聊天命令入口）或 SlimefunHelper（`MainCommand`）指令，返回期间的聊天输出 |
 | `slimefunhelper` | GUI | SlimefunHelper 模块列表、详情、启用/禁用（设置改用 `config`） |
 | `config` | 通用 | 配置协议 `GET_CONFIG` / `MODIFY_CONFIG` / `RESET_CONFIG`；命名空间 `slimefunhelper`（`<组>.<模块>.enabled`、`<组>.<模块>.settings.<路径>`） |
 

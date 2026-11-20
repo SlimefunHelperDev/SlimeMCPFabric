@@ -14,38 +14,37 @@ import me.matl114.controllermcp.mcp.ToolException;
 import me.matl114.controllermcp.mcp.ToolResult;
 import net.fabricmc.loader.api.FabricLoader;
 
-public final class BaritoneTool implements McpTool {
+public final class PathfindTool implements McpTool {
     @Override
     public Tier tier() {
-        return Tier.GUI;
+        return Tier.CORE;
     }
 
     @Override
     public String name() {
-        return "baritone";
+        return "pathfind";
     }
 
     @Override
     public String description() {
-        return "Baritone pathfinding (Fabric only; returns available=false when not installed). action=status: "
-                + "pathing, goal, ETA, active process, inGoal. action=goto: path to x,y,z (block), x,z (column) or "
-                + "y (level). action=mine: mine 'blocks' (ids) up to 'quantity' (0 = unlimited). action=command: run "
-                + "a Baritone command such as 'follow player Steve' or 'farm' (leading '#' optional); Baritone's "
-                + "chat feedback is returned in 'chat'. action=cancel: stop everything. Starting goto/mine/command "
-                + "releases this server's input, holdUse and mine session first (Baritone then owns movement). "
-                + "waitMillis > 0 waits until Baritone stops pathing or the time elapses.";
+        return "Pathfinding through the implementation's pathfinder ('provider': Baritone on Fabric, ZenithProxy's "
+                + "built-in pathfinder on ZenithProxy; available=false when there is none). action=status: pathing, "
+                + "goal, active process, inGoal (and ETA when known). action=goto: path to x,y,z (block), x,z "
+                + "(column) or y (level). action=mine: find and mine 'blocks' (ids) up to 'quantity' (0 = unlimited; "
+                + "providers without quantity support accept only 0). action=cancel: stop. Starting goto/mine "
+                + "releases this server's input, holdUse and mine session first (the pathfinder then owns movement). "
+                + "waitMillis > 0 waits until pathing stops or the time elapses. Other pathfinder commands: "
+                + "client_command.";
     }
 
     @Override
     public JsonObject inputSchema() {
         return Schema.object()
-                .enumStr("action", "Operation", "status", "goto", "mine", "command", "cancel")
+                .enumStr("action", "Operation (default status)", "status", "goto", "mine", "cancel")
                 .integer("x", "goto: X").integer("y", "goto: Y").integer("z", "goto: Z")
                 .strArray("blocks", "mine: block ids, e.g. ['diamond_ore','deepslate_diamond_ore']")
                 .integer("quantity", "mine: how many to mine (default 0 = until cancelled)")
-                .str("text", "command: Baritone command line")
-                .integer("waitMillis", "goto/mine/command: wait until pathing stops (default 0)")
-                .required("action")
+                .integer("waitMillis", "goto/mine: wait until pathing stops (default 0)")
                 .build();
     }
 
@@ -56,10 +55,11 @@ public final class BaritoneTool implements McpTool {
 
     @Override
     public ToolResult call(Args args) {
-        String action = args.mode("action", null, "status", "goto", "mine", "command", "cancel");
+        String action = args.mode("action", "status", "status", "goto", "mine", "cancel");
         if (!installed()) {
             JsonObject o = new JsonObject();
             o.addProperty("available", false);
+            o.add("provider", null);
             o.addProperty("reason", "Baritone (mod id 'baritone' or 'baritone-meteor') is not installed");
             return ToolResult.json(o);
         }
@@ -70,7 +70,8 @@ public final class BaritoneTool implements McpTool {
                 Json.requirePlayer(net.minecraft.client.MinecraftClient.getInstance());
                 JsonObject r = new JsonObject();
                 r.addProperty("action", action);
-                if (!action.equals("cancel")) ControlState.get().releaseAll("baritone " + action);
+                r.addProperty("provider", "baritone");
+                if (!action.equals("cancel")) ControlState.get().releaseAll("pathfind " + action);
                 switch (action) {
                     case "goto" -> r.addProperty("goal", BaritoneBridge.goTo(
                             args.has("x") ? args.requireInt("x") : null,
@@ -83,7 +84,6 @@ public final class BaritoneTool implements McpTool {
                         BaritoneBridge.mine(quantity, blocks.toArray(String[]::new));
                         r.addProperty("quantity", quantity);
                     }
-                    case "command" -> r.addProperty("accepted", BaritoneBridge.command(args.requireString("text")));
                     case "cancel" -> r.addProperty("cancelled", BaritoneBridge.cancel());
                     default -> throw new ToolException("unreachable");
                 }
@@ -96,7 +96,9 @@ public final class BaritoneTool implements McpTool {
                 while (System.currentTimeMillis() < deadline && ClientThread.call(BaritoneBridge::isPathing)) {
                     sleep(250);
                 }
-                o.addProperty("stillPathing", ClientThread.call(BaritoneBridge::isPathing));
+                boolean still = ClientThread.call(BaritoneBridge::isPathing);
+                o.addProperty("finished", !still);
+                o.addProperty("stillPathing", still);
             }
             if (action.equals("goto")) o.addProperty("inGoal", ClientThread.call(BaritoneBridge::inGoal));
             o.add("status", ClientThread.call(BaritoneBridge::status));
