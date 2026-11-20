@@ -4,6 +4,7 @@ import baritone.api.BaritoneAPI;
 import baritone.api.IBaritone;
 import baritone.api.behavior.IPathingBehavior;
 import baritone.api.event.events.ChatEvent;
+import baritone.api.event.events.TabCompleteEvent;
 import baritone.api.pathing.goals.Goal;
 import baritone.api.pathing.goals.GoalBlock;
 import baritone.api.pathing.goals.GoalXZ;
@@ -85,6 +86,60 @@ public final class BaritoneBridge {
      * (game event handler onSendChatMessage); handled = the chat event was cancelled. If Baritone did not take it
      * there (e.g. prefixControl disabled), the command manager executes it directly.
      */
+    /** Baritone's configured command prefix. */
+    public static String prefix() {
+        return BaritoneAPI.getSettings().prefix.value;
+    }
+
+    /**
+     * client_command suggest: Baritone's own chat tab completion. Fires a TabCompleteEvent with the text as typed in
+     * chat ("<prefix><command>") through Baritone's game event handler, like ChatEvent for running commands; that is
+     * where Baritone completes labels and settings as well as arguments. Falls back to the command manager's
+     * tabComplete when Baritone does not take the event. Ranges refer to 'input' (with prefix).
+     */
+    public static com.google.gson.JsonObject suggest(String args, Integer cursor) {
+        String prefix = prefix();
+        String body = args.stripLeading();
+        if (!prefix.isEmpty() && body.startsWith(prefix)) body = body.substring(prefix.length());
+        else if (body.startsWith("/#")) body = body.substring(2);
+        else if (body.startsWith("#")) body = body.substring(1);
+        String input = prefix + body;
+        int c = cursor == null ? input.length() : Math.max(prefix.length(), Math.min(cursor, input.length()));
+        String upTo = input.substring(0, c);
+        int start = upTo.lastIndexOf(' ') + 1;
+        TabCompleteEvent event = new TabCompleteEvent(upTo);
+        baritone().getGameEventHandler().onPreTabComplete(event);
+        java.util.List<String> completions;
+        String via;
+        if (event.completions != null) {
+            completions = java.util.Arrays.asList(event.completions);
+            via = "tab-complete-event";
+        } else {
+            completions = baritone().getCommandManager().tabComplete(upTo.substring(prefix.length())).toList();
+            via = "command-manager";
+            start = Math.max(start, prefix.length());
+        }
+        com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
+        for (String t : completions) {
+            com.google.gson.JsonObject j = new com.google.gson.JsonObject();
+            j.addProperty("text", t);
+            j.addProperty("start", start);
+            j.addProperty("end", c);
+            j.add("tooltip", null);
+            arr.add(j);
+        }
+        com.google.gson.JsonObject o = new com.google.gson.JsonObject();
+        o.addProperty("input", input);
+        o.addProperty("cursor", c);
+        o.addProperty("via", via);
+        o.add("suggestions", arr);
+        com.google.gson.JsonObject r = new com.google.gson.JsonObject();
+        r.addProperty("start", start);
+        r.addProperty("end", c);
+        o.add("range", r);
+        return o;
+    }
+
     public static Dispatch dispatch(String args) {
         String prefix = BaritoneAPI.getSettings().prefix.value;
         String body = args.strip();

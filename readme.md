@@ -87,6 +87,7 @@ Agent 侧 MCP 配置示例（Claude Code）：
 | `jsmacros` | GUI | 运行 JsMacros 宏文件或内联代码（内联需 `enableJsMacrosInlineCode`），查看/停止运行中的脚本；兼容 JsMacros CE 与原版 |
 | `pathfind` | 通用 | Baritone 寻路：`status` / `goto` / `mine` / `cancel`（原 `baritone` 工具） |
 | `client_command` | 通用 | 运行 Baritone（按其 `prefix` 设置，经聊天命令入口）或 SlimefunHelper（`MainCommand`）指令，返回期间的聊天输出 |
+| `chat_suggestion` | 通用 | 服务器侧 Tab 补全：同 SlimefunHelper `ClientUtils.getServerCommandTabResult`（客户端命令树 + `getCompletionSuggestions`，不操作聊天框）；非命令文本补全玩家名 |
 | `slimefunhelper` | GUI | SlimefunHelper 模块列表、详情、启用/禁用（设置改用 `config`） |
 | `config` | 通用 | 配置协议 `GET_CONFIG` / `MODIFY_CONFIG` / `RESET_CONFIG`；命名空间 `slimefunhelper`（`<组>.<模块>.enabled`、`<组>.<模块>.settings.<路径>`） |
 

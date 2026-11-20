@@ -159,6 +159,23 @@ public final class SlimefunHelperBridge {
         return "/" + me.matl114.managers.command.MainCommand.MAIN_PREFIX;
     }
 
+    /**
+     * client_command suggest: SlimefunHelper's own completion (MainCommand.tabCompleteClientCommand) on
+     * "/<prefix><command>". Ranges refer to that input.
+     */
+    public static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions> suggest(String input, int cursor) {
+        return me.matl114.managers.command.MainCommand.tabCompleteClientCommand(input, cursor);
+    }
+
+    /** Normalizes args to "/<prefix><command>" (prefix removed first if present). */
+    public static String normalizedInput(String args) {
+        String prefix = me.matl114.managers.command.MainCommand.MAIN_PREFIX;
+        String body = args.stripLeading();
+        if (body.startsWith("/" + prefix)) body = body.substring(prefix.length() + 1);
+        else if (body.startsWith(prefix)) body = body.substring(prefix.length());
+        return "/" + prefix + body;
+    }
+
     public static String dispatchCommand(String args) {
         if (MinecraftClient.getInstance().player == null) throw new ToolException("SlimefunHelper commands need a player (join a world first)");
         String prefix = me.matl114.managers.command.MainCommand.MAIN_PREFIX;

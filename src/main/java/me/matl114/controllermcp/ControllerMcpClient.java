@@ -7,6 +7,7 @@ import me.matl114.controllermcp.control.ControlState;
 import me.matl114.controllermcp.mcp.McpServer;
 import me.matl114.controllermcp.tools.AccountTool;
 import me.matl114.controllermcp.tools.ActionTool;
+import me.matl114.controllermcp.tools.ChatSuggestionTool;
 import me.matl114.controllermcp.tools.ClientCommandTool;
 import me.matl114.controllermcp.tools.ConfigTool;
 import me.matl114.controllermcp.tools.PacketDebugTool;
@@ -112,6 +113,7 @@ public final class ControllerMcpClient implements ClientModInitializer {
         s.register(new ConfigTool());
         s.register(new PathfindTool());
         s.register(new ClientCommandTool());
+        s.register(new ChatSuggestionTool());
         s.register(new ScreenshotTool());
         s.register(new LocalWorldTool());
         s.register(new AccountTool());

@@ -72,13 +72,16 @@ public final class WorldTool implements McpTool {
                 + "container, biome paletted container) in the reported 'protocol' version, concatenated, zlib-"
                 + "compressed like packet compression and base64 in 'data'; 'sections' gives each section's offset/"
                 + "length in the uncompressed data; 'blockStates' and 'biomes' map the ids that occur to names; "
-                + "'blockEntities' lists block entities in those sections (NBT unless includeNbt=false).";
+                + "'blockEntities' lists block entities in those sections (NBT unless includeNbt=false). "
+                + "mode=biome: biome id and registry raw id at x,y,z (default: player), with temperature and "
+                + "precipitation. mode=metadata: world registry key, dimension type, difficulty (+locked), hardcore, "
+                + "time, weather, height bounds, sea level, spawn, debug/flat.";
     }
 
     @Override
     public JsonObject inputSchema() {
         JsonObject schema = Schema.object()
-                .enumStr("mode", "Query mode", "block", "scan", "ores", "chunk")
+                .enumStr("mode", "Query mode", "block", "scan", "ores", "chunk", "biome", "metadata")
                 .integer("x", "Block X (block mode) or scan center X")
                 .integer("y", "Block Y (block mode) or scan center Y")
                 .integer("z", "Block Z (block mode) or scan center Z")
@@ -106,7 +109,9 @@ public final class WorldTool implements McpTool {
 
     @Override
     public ToolResult call(Args args) {
-        String mode = args.mode("mode", null, "block", "scan", "ores", "chunk");
+        String mode = args.mode("mode", null, "block", "scan", "ores", "chunk", "biome", "metadata");
+        if (mode.equals("metadata")) return ToolResult.json(ClientThread.call(WorldTool::metadata));
+        if (mode.equals("biome")) return ToolResult.json(ClientThread.call(() -> biome(args)));
         if (mode.equals("chunk")) {
             int cx = args.requireInt("chunkX"), cz = args.requireInt("chunkZ");
             List<Integer> ys = new ArrayList<>();
@@ -434,5 +439,56 @@ public final class WorldTool implements McpTool {
         o.add("matches", arr);
         o.addProperty("nextCursor", to < r.matches.size() ? r.id + ":" + to : null);
         return ToolResult.json(o);
+    }
+
+    // ---------------------------------------------------------------- biome / metadata
+
+    private static JsonObject biome(Args args) {
+        MinecraftClient client = MinecraftClient.getInstance();
+        ClientWorld world = Json.requireWorld(client);
+        BlockPos at = client.player == null ? BlockPos.ORIGIN : client.player.getBlockPos();
+        BlockPos pos = new BlockPos(args.has("x") ? args.requireInt("x") : at.getX(),
+                args.has("y") ? args.requireInt("y") : at.getY(), args.has("z") ? args.requireInt("z") : at.getZ());
+        JsonObject o = new JsonObject();
+        o.addProperty("dimension", Json.dimension(world));
+        o.add("pos", Json.pos(pos));
+        boolean loaded = world.getChunkManager().isChunkLoaded(pos.getX() >> 4, pos.getZ() >> 4);
+        o.addProperty("chunkLoaded", loaded);
+        if (!loaded) {
+            o.addProperty("note", "Chunk is not loaded on the client; biome unavailable");
+            return o;
+        }
+        var entry = world.getBiome(pos);
+        var registry = world.getRegistryManager().getOrThrow(RegistryKeys.BIOME);
+        o.addProperty("biome", entry.getIdAsString());
+        o.addProperty("rawId", registry.getRawId(entry.value()));
+        o.addProperty("temperature", entry.value().getTemperature());
+        o.addProperty("hasPrecipitation", entry.value().hasPrecipitation());
+        return o;
+    }
+
+    private static JsonObject metadata() {
+        MinecraftClient client = MinecraftClient.getInstance();
+        ClientWorld world = Json.requireWorld(client);
+        ClientWorld.Properties props = world.getLevelProperties();
+        JsonObject o = new JsonObject();
+        o.addProperty("dimension", world.getRegistryKey().getValue().toString());
+        o.addProperty("dimensionType", world.getDimensionEntry().getIdAsString());
+        o.addProperty("difficulty", props.getDifficulty().getName());
+        o.addProperty("difficultyLocked", props.isDifficultyLocked());
+        o.addProperty("hardcore", props.isHardcore());
+        o.addProperty("time", world.getTime());
+        o.addProperty("timeOfDay", world.getTimeOfDay());
+        o.addProperty("raining", world.isRaining());
+        o.addProperty("thundering", world.isThundering());
+        o.addProperty("bottomY", world.getBottomY());
+        o.addProperty("topYInclusive", world.getTopYInclusive());
+        o.addProperty("height", world.getHeight());
+        o.addProperty("seaLevel", world.getSeaLevel());
+        var spawn = world.getSpawnPoint();
+        o.add("spawn", spawn == null ? null : Json.pos(spawn.getPos()));
+        o.addProperty("debug", world.isDebugWorld());
+        o.addProperty("flat", props.getVoidDarknessRange() == 1.0F);
+        return o;
     }
 }
