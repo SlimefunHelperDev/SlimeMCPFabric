@@ -47,6 +47,20 @@ public final class McpConfig {
     /** Disable vanilla "pause on lost focus" so an unfocused test client keeps running. */
     public boolean disablePauseOnLostFocus = true;
 
+    /**
+     * Whether closing a Screen (setScreen(null): the gui tool, the server closing a container, Esc, ...) grabs the
+     * mouse to the window centre. Vanilla trusts its own focus flag, which starts as true and so also grabs when
+     * the window never had focus. {@code "focused"}: grab only when the window is focused (on Windows: the system
+     * foreground window, see WindowFocus), not minimized and the cursor inside it; {@code "always"}: vanilla;
+     * {@code "never"}: never grab on close.
+     * Clicking into the game window still grabs the mouse in every mode.
+     */
+    public String lockCursorOnScreenClose = CURSOR_LOCK_FOCUSED;
+
+    public static final String CURSOR_LOCK_ALWAYS = "always";
+    public static final String CURSOR_LOCK_FOCUSED = "focused";
+    public static final String CURSOR_LOCK_NEVER = "never";
+
     /** Number of received chat messages kept by the chat log. */
     public int chatLogCapacity = 2000;
 
@@ -106,6 +120,11 @@ public final class McpConfig {
         }
         if (config.allowedOrigins == null) {
             config.allowedOrigins = new ArrayList<>();
+        }
+        if (config.lockCursorOnScreenClose == null || !List.of(CURSOR_LOCK_ALWAYS, CURSOR_LOCK_FOCUSED, CURSOR_LOCK_NEVER).contains(config.lockCursorOnScreenClose)) {
+            ControllerMcpClient.LOGGER.error("[controller-mcp] Invalid lockCursorOnScreenClose '{}' (always|focused|never), using '{}'",
+                    config.lockCursorOnScreenClose, CURSOR_LOCK_FOCUSED);
+            config.lockCursorOnScreenClose = CURSOR_LOCK_FOCUSED;
         }
         if (config.path == null || !config.path.startsWith("/")) {
             config.path = "/mcp";

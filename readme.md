@@ -15,7 +15,7 @@
 | MCP 传输 | Streamable HTTP（JSON 响应，不提供服务端 SSE 流） |
 | MCP 协议版本 | 2025-11-25、2025-06-18、2025-03-26、2024-11-05（按客户端请求协商） |
 
-可选依赖：ViaFabricPlus（反射适配新版 API `ViaFabricPlus.getImpl()`、`com.viaversion…ProtocolTranslator` 与旧版 `de.florianmichael…ProtocolTranslator`，已在 4.4.5 验证）；In-Game Account Switcher（IAS 9.0.6-alpha.2，同时用于 `runClient` 测试）、JsRunner（同一工作区的 `../JsRunner`，独立的 Graal JS 驱动前置）、JsMacros CE 2.0.0 / 原版 JsMacros、baritone-meteor、SlimefunHelper 1.2.1.4。`libs/` 中的这些 jar 只用于编译，不打包进产物；原版 JsMacros 通过 `src/stubs` 中的编译期存根支持。
+可选依赖：ViaFabricPlus（反射适配新版 API `ViaFabricPlus.getImpl()`、`com.viaversion…ProtocolTranslator` 与旧版 `de.florianmichael…ProtocolTranslator`，已在 4.4.5 验证）；In-Game Account Switcher（IAS 9.0.6-alpha.2，同时用于 `runClient` 测试）、JsRunner（同一工作区的 `../JsRunner`，独立的 Graal JS 驱动前置）、JsMacros CE 2.0.0 / 原版 JsMacros、baritone-meteor、SlimefunHelper 1.2.2.6（1.21.11 分支 34eadaf4）。`libs/` 中的这些 jar 只用于编译，不打包进产物；原版 JsMacros 通过 `src/stubs` 中的编译期存根支持。
 
 ## 使用
 
@@ -54,6 +54,7 @@ Agent 侧 MCP 配置示例（Claude Code）：
 | `maxHoldMillis` | 600000 | `input` / `action` 持续操作的上限 |
 | `releaseInputOnScreenOpen` | true | 打开 GUI 时释放移动输入 |
 | `disablePauseOnLostFocus` | true | 失焦不弹暂停菜单，避免后台测试被中断 |
+| `lockCursorOnScreenClose` | `focused` | 关闭界面时是否把鼠标锁到窗口中心：`focused` 仅当窗口确有焦点（Windows 上要求是系统前台窗口：GLFW 的焦点在别的程序处于前台时仍可能为真）、未最小化且鼠标在窗口内时锁定（原版只看自身焦点标志，窗口从未获得焦点时也会锁）；`always` 原版行为；`never` 从不锁定。在游戏窗口内点击仍会照常锁定 |
 | `chatLogCapacity` | 2000 | 聊天日志保留条数 |
 | `maxScanVolume` / `scanBlocksPerTick` / `maxScanMatches` | 16M / 400k / 200k | 扫描体积上限、每 tick 预算、匹配数上限（超限明确报告 `truncated`） |
 | `screenshotMaxWidth` | 1920 | 超过则按整数倍缩小 |

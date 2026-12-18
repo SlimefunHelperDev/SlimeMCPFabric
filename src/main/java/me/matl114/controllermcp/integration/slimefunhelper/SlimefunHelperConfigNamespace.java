@@ -10,6 +10,7 @@ import me.matl114.controllermcp.config.ConfigNamespace;
 import me.matl114.controllermcp.tools.JsonConvert;
 import me.matl114.hacks.api.BaseModule;
 import me.matl114.hacks.api.ModuleGroup;
+import me.matl114.hacks.api.WrapperConfigRef;
 import me.matl114.hacks.modules.HackModules;
 import me.matl114.managers.config.Ref;
 
@@ -45,7 +46,7 @@ public final class SlimefunHelperConfigNamespace implements ConfigNamespace {
                 if (m.hasBindFlag()) mod.addProperty("enabled", m.getBindFlag().get());
                 if (m.hasEditableConfig()) {
                     JsonObject settings = new JsonObject();
-                    for (BaseModule.WrapperConfigRef<?> w : m.getEditableConfig()) {
+                    for (WrapperConfigRef<?> w : m.getEditableConfig()) {
                         put(settings, w.keyName().split("\\."), valueJson(w.ref()));
                     }
                     mod.add("settings", settings);
@@ -106,7 +107,7 @@ public final class SlimefunHelperConfigNamespace implements ConfigNamespace {
         }
         if (s.length >= 4 && s[2].equals("settings")) {
             String key = String.join(".", java.util.Arrays.copyOfRange(s, 3, s.length));
-            for (BaseModule.WrapperConfigRef<?> w : m.getEditableConfig()) {
+            for (WrapperConfigRef<?> w : m.getEditableConfig()) {
                 if (w.keyName().equals(key)) return new Target(m, w.ref(), path);
             }
             throw new IllegalArgumentException("Module " + s[1] + " has no setting '" + key + "' (slimefunhelper:" + path + ")");
@@ -129,7 +130,7 @@ public final class SlimefunHelperConfigNamespace implements ConfigNamespace {
                 if (wantFlag && m.hasBindFlag()) out.add(new Target(m, m.getBindFlag(), base + ".enabled"));
                 if (wantSettings) {
                     String prefix = s.length > 3 ? String.join(".", java.util.Arrays.copyOfRange(s, 3, s.length)) : "";
-                    for (BaseModule.WrapperConfigRef<?> w : m.getEditableConfig()) {
+                    for (WrapperConfigRef<?> w : m.getEditableConfig()) {
                         if (prefix.isEmpty() || w.keyName().equals(prefix) || w.keyName().startsWith(prefix + ".")) {
                             out.add(new Target(m, w.ref(), base + ".settings." + w.keyName()));
                         }

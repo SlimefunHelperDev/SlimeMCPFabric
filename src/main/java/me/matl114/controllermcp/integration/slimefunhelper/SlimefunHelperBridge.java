@@ -2,7 +2,6 @@ package me.matl114.controllermcp.integration.slimefunhelper;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -12,6 +11,7 @@ import me.matl114.controllermcp.tools.JsonConvert;
 import me.matl114.hacks.api.BaseModule;
 import net.minecraft.client.MinecraftClient;
 import me.matl114.hacks.api.ModuleGroup;
+import me.matl114.hacks.api.WrapperConfigRef;
 import me.matl114.hacks.modules.HackModules;
 import me.matl114.managers.config.FlagRef;
 import me.matl114.managers.config.Ref;
@@ -24,18 +24,9 @@ import me.matl114.managers.config.Ref;
 public final class SlimefunHelperBridge {
     private SlimefunHelperBridge() {}
 
-    private static Field nameField;
-
     static String moduleName(BaseModule m) {
-        try {
-            if (nameField == null) {
-                nameField = BaseModule.class.getDeclaredField("name");
-                nameField.setAccessible(true);
-            }
-            return String.valueOf(nameField.get(m));
-        } catch (ReflectiveOperationException e) {
-            return m.getClass().getSimpleName();
-        }
+        String name = m.getName();
+        return name != null ? name : m.getClass().getSimpleName();
     }
 
     private static Map<String, ModuleGroup> groups() {
@@ -110,14 +101,14 @@ public final class SlimefunHelperBridge {
         BaseModule m = find(query);
         JsonObject o = describe(groupOf(m), m);
         JsonArray settings = new JsonArray();
-        for (BaseModule.WrapperConfigRef<?> w : m.getEditableConfig()) {
+        for (WrapperConfigRef<?> w : m.getEditableConfig()) {
             settings.add(setting(w));
         }
         o.add("settings", settings);
         return o;
     }
 
-    private static JsonObject setting(BaseModule.WrapperConfigRef<?> w) {
+    private static JsonObject setting(WrapperConfigRef<?> w) {
         JsonObject s = new JsonObject();
         s.addProperty("key", w.keyName());
         s.addProperty("path", String.join(".", w.path()));
